@@ -2,7 +2,9 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from typing import Literal
 from datetime import datetime, timezone
+from config import settings
 
+app = FastAPI(title=settings.app_name)
 
 def to_minutes(value, unit):
     if unit == "hours":
@@ -16,7 +18,6 @@ class Entry(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 entries: list[Entry] = []
-app = FastAPI()
 
 
 @app.get("/health")
