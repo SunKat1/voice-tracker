@@ -22,7 +22,7 @@ def health():
 
 @app.get("/entries", response_model=list[EntryRead])
 def get_entries(db: Session = Depends(get_db),category: str | None = None):
-    stmt = select(EntryDB)
+    stmt = select(EntryDB).order_by(EntryDB.created_at.desc())
     if category is not None:
         stmt = stmt.where(EntryDB.category == category)
     return db.scalars(stmt).all()
