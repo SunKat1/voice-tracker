@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from config import settings
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -7,6 +8,14 @@ from schemas import EntryRead, EntryCreate
 from database import get_db
 
 app = FastAPI(title=settings.app_name)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 def to_minutes(value, unit):
     if unit == "hours":
