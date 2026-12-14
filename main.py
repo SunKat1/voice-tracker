@@ -1,8 +1,10 @@
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
-from typing import Literal
-from datetime import datetime, timezone
+from fastapi import FastAPI, Depends
 from config import settings
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from models import EntryDB
+from schemas import EntryRead, EntryCreate
+from database import get_db
 
 app = FastAPI(title=settings.app_name)
 
@@ -11,14 +13,6 @@ def to_minutes(value, unit):
         return value * 60, "minutes"
     return value, unit
 
-class Entry(BaseModel):
-    category: str
-    value: float = Field(gt=0)
-    unit: Literal["reps", "hours", "minutes"]
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-entries: list[Entry] = []
-
 
 @app.get("/health")
 def health():
@@ -26,17 +20,20 @@ def health():
 
 #_____________________________________
 
-@app.get("/entries")
-def get_entries(category: str | None = None):
+@app.get("/entries", response_model=list[EntryRead])
+def get_entries(db: Session = Depends(get_db),category: str | None = None):
+    stmt = select(EntryDB)
     if category is not None:
-        local_entries: list[Entry] = [entry for entry in entries if entry.category == category]
-        return {"status": "ok", "entries": local_entries}
-
-    return {"status": "ok", "entries": entries}
+        stmt = stmt.where(EntryDB.category == category)
+    return db.scalars(stmt).all()
 
 
-@app.post("/entries")
-def create_entry(entry: Entry):
-    entry.value, entry.unit = to_minutes(entry.value, entry.unit)
-    entries.append(entry)
-    return {"status": "ok", "entry": entry}
+
+@app.post("/entries", response_model=EntryRead, status_code=201)
+def create_entry(data: EntryCreate, db: Session = Depends(get_db)):
+    value, unit = to_minutes(data.value, data.unit)
+    entry = EntryDB(category=data.category, value=value, unit=unit)
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    return entry
