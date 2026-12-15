@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from models import EntryDB
 from schemas import EntryRead, EntryCreate
 from database import get_db
+from services import to_minutes
 
 app = FastAPI(title=settings.app_name)
 
@@ -17,10 +18,6 @@ app.add_middleware(
 )
 
 
-def to_minutes(value, unit):
-    if unit == "hours":
-        return value * 60, "minutes"
-    return value, unit
 
 
 @app.get("/health")
