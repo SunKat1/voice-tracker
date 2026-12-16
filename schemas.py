@@ -15,3 +15,6 @@ class EntryRead(EntryCreate):
 
     id: int
     created_at: datetime
+
+class EntryCreateBulk(BaseModel):
+    entries: list[EntryCreate]
