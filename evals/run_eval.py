@@ -10,9 +10,10 @@ GREEN = "\033[92m"
 RESET = "\033[0m"
 
 passed = 0
+errors = 0
 
 for case in CASES:
-    time.sleep(1)
+    time.sleep(4) #You can put any delay. Depends on your quota
     try:
         result = parse_phrase(case["phrase"])
         parsed_result = [item.model_dump() for item in result]
@@ -31,6 +32,9 @@ for case in CASES:
             print(f"{RED}4.НЕ совпало{RESET}")
         print("_____________________________________________________________________________________________")
     except Exception as e:
-        print(f"Ошибка: {e}")
+        errors += 1
+        print(f"{RED}Ошибка на фразе «{case['phrase']}»: {e}{RESET}")
         continue
-print(f"Итого: {passed} из {len(CASES)} Точность: {passed / len(CASES) * 100:.0f}%")
+checked = len(CASES) - errors
+print(f"Итого: {passed} из {checked}, ошибок API: {errors}")
+print(f"Точность: {passed / checked * 100:.0f}%")
