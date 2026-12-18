@@ -16,5 +16,16 @@ class EntryRead(EntryCreate):
     id: int
     created_at: datetime
 
-class EntryCreateBulk(BaseModel):
-    entries: list[EntryCreate]
+class EntryReadBulk(BaseModel):
+    entry: EntryRead
+
+class AiCreateEntry(BaseModel):
+    category: str
+    value: float
+    unit: Literal["reps", "minutes", "hours"]
+
+class AiCreateEntryBulk(BaseModel):
+    entries: list[AiCreateEntry]
+
+class Parse(BaseModel):
+    text: str

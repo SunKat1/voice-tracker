@@ -4,9 +4,10 @@ from config import settings
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from models import EntryDB
-from schemas import EntryRead, EntryCreate
+from schemas import EntryRead, EntryCreate, Parse
 from database import get_db
 from services import to_minutes
+from ai import parse_phrase
 
 app = FastAPI(title=settings.app_name)
 
@@ -43,3 +44,19 @@ def create_entry(data: EntryCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(entry)
     return entry
+
+@app.post("/ai_entries", response_model=list[EntryRead], status_code=201)
+def ai_entries(data: Parse, db: Session = Depends(get_db)):
+    model_response = parse_phrase(data.text)
+    entries_created = []
+    for entry in model_response:
+        value, unit = to_minutes(entry.value, entry.unit)
+        parsed_entry = EntryDB(category=entry.category, value=value, unit=unit)
+        entries_created.append(parsed_entry)
+        db.add(parsed_entry)
+
+    db.commit()
+    for new_entry in entries_created:
+        db.refresh(new_entry)
+
+    return entries_created
