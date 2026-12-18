@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from config import settings
 from sqlalchemy import select
@@ -8,6 +8,8 @@ from schemas import EntryRead, EntryCreate, Parse
 from database import get_db
 from services import to_minutes
 from ai import parse_phrase
+from google.genai import errors
+from pydantic import ValidationError
 
 app = FastAPI(title=settings.app_name)
 
@@ -47,7 +49,14 @@ def create_entry(data: EntryCreate, db: Session = Depends(get_db)):
 
 @app.post("/ai_entries", response_model=list[EntryRead], status_code=201)
 def ai_entries(data: Parse, db: Session = Depends(get_db)):
-    model_response = parse_phrase(data.text)
+    try:
+        model_response = parse_phrase(data.text)
+    except errors.APIError as e:
+        print(e)
+        raise HTTPException(status_code=502, detail="Model is not available right now, try again later")
+    except ValidationError as e:
+        print(e)
+        raise HTTPException(status_code=502, detail="Model returned unprocessable answer")
     entries_created = []
     for entry in model_response:
         value, unit = to_minutes(entry.value, entry.unit)
