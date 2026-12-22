@@ -13,7 +13,7 @@ CASES = [
     },
     {
         "phrase": "медитировал полтора часа и десять раз отжался",
-        "expected": [{"category": "meditation", "value": 1.5, "unit": "hours"}, {"category": "pushups", "value": 10, "unit": "reps"}],
+        "expected": [{"category": "meditating", "value": 1.5, "unit": "hours"}, {"category": "pushups", "value": 10, "unit": "reps"}],
     },
     {
         "phrase": "Привет как дела?",
@@ -66,7 +66,7 @@ CASES = [
     {
         "phrase": "медитировал 10 минут, отжался 15 раз и читал час",
         "expected": [
-             {"category": "meditation", "value": 10, "unit": "minutes"},
+             {"category": "meditating", "value": 10, "unit": "minutes"},
              {"category": "pushups", "value": 15, "unit": "reps"},
              {"category": "reading", "value": 1, "unit": "hours"},
         ]
@@ -104,5 +104,50 @@ CASES = [
     {
         "phrase": "прочитал 30 страниц",
         "expected": []
+    },
+
+    # то же дело другими словами: берём существующую категорию
+    {
+        "phrase": "час сидел над питоном",
+        "categories": ["learning python", "pushups", "reading"],
+        "expected": [{"category": "learning python", "value": 1, "unit": "hours"}]
+    },
+    {
+        "phrase": "вышел на пробежку на 25 минут",
+        "categories": ["learning python", "running"],
+        "expected": [{"category": "running", "value": 25, "unit": "minutes"}]
+    },
+    {
+        "phrase": "полчаса сидел с книжкой",
+        "categories": ["reading", "running"],
+        "expected": [{"category": "reading", "value": 0.5, "unit": "hours"}]
+    },
+
+    # похожее, но другое дело: нужна новая категория
+    {
+        "phrase": "полчаса объяснял другу питон",
+        "categories": ["learning python", "pushups"],
+        "expected": [{"category": "teaching python", "value": 0.5, "unit": "hours"}]
+    },
+    {
+        "phrase": "сделал 15 приседаний",
+        "categories": ["pushups", "running"],
+        "expected": [{"category": "squats", "value": 15, "unit": "reps"}]
+    },
+
+    # новое название короткое, без подробностей
+    {
+        "phrase": "40 минут учил младшую сестру английскому у бабушки на кухне",
+        "expected": [{"category": "teaching english", "value": 40, "unit": "minutes"}]
+    },
+
+    # существующая и новая категория в одной фразе
+    {
+        "phrase": "20 минут побегал в парке и час готовил ужин",
+        "categories": ["running", "reading"],
+        "expected": [
+            {"category": "running", "value": 20, "unit": "minutes"},
+            {"category": "cooking", "value": 1, "unit": "hours"},
+        ]
     },
 ]

@@ -2,39 +2,56 @@ from evals.cases import CASES
 from ai import parse_phrase
 import time
 
-def to_pair(entry):
-    return (entry["unit"], entry["value"])
+SECONDS_PER_REQUEST = 4.1  # лимит бесплатного тарифа: 15 запросов в минуту
 
 RED = "\033[91m"
 GREEN = "\033[92m"
 RESET = "\033[0m"
 
-passed = 0
+
+def get_numbers(entries):
+    return sorted((entry["unit"], entry["value"]) for entry in entries)
+
+
+def get_full(entries):
+    return sorted((entry["category"], entry["unit"], entry["value"]) for entry in entries)
+
+
+def mark(ok):
+    return f"{GREEN}совпало{RESET}" if ok else f"{RED}НЕ совпало{RESET}"
+
+
+numbers_passed = 0
+full_passed = 0
 errors = 0
+next_start = time.monotonic()
 
 for case in CASES:
-    time.sleep(4) #You can put any delay. Depends on your quota
+    time.sleep(max(0, next_start - time.monotonic()))
+    next_start = time.monotonic() + SECONDS_PER_REQUEST
     try:
-        result = parse_phrase(case["phrase"])
-        parsed_result = [item.model_dump() for item in result]
-        expected = case["expected"]
-
-        expected_pairs = sorted([to_pair(item) for item in expected])
-        actual_pairs = sorted([to_pair(item) for item in parsed_result])
-
-        print(f"1.Phrase: {case["phrase"]}")
-        print(f"2.Expected: {expected_pairs}")
-        print(f"3.Actual: {actual_pairs}")
-        if expected_pairs == actual_pairs:
-            passed += 1
-            print(f"{GREEN}4.Совпало{RESET}")
-        else:
-            print(f"{RED}4.НЕ совпало{RESET}")
-        print("_____________________________________________________________________________________________")
+        result = parse_phrase(case["phrase"], case.get("categories"))
     except Exception as e:
         errors += 1
         print(f"{RED}Ошибка на фразе «{case['phrase']}»: {e}{RESET}")
         continue
+
+    expected = case["expected"]
+    actual = [item.model_dump() for item in result]
+
+    numbers_ok = get_numbers(expected) == get_numbers(actual)
+    full_ok = get_full(expected) == get_full(actual)
+    numbers_passed += numbers_ok
+    full_passed += full_ok
+
+    print(f"Фраза: {case['phrase']}")
+    print(f"Ожидали: {get_full(expected)}")
+    print(f"Получили: {get_full(actual)}")
+    print(f"Числа: {mark(numbers_ok)}, вместе с категорией: {mark(full_ok)}")
+    print("_" * 90)
+
 checked = len(CASES) - errors
-print(f"Итого: {passed} из {checked}, ошибок API: {errors}")
-print(f"Точность: {passed / checked * 100:.0f}%")
+print(f"Проверено фраз: {checked} из {len(CASES)}, ошибок API: {errors}")
+if checked:
+    print(f"Числа и единицы: {numbers_passed} из {checked} ({numbers_passed / checked * 100:.0f}%)")
+    print(f"Вместе с категорией: {full_passed} из {checked} ({full_passed / checked * 100:.0f}%)")

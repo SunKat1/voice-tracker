@@ -10,6 +10,7 @@ from services import to_minutes
 from ai import parse_phrase
 from google.genai import errors
 from pydantic import ValidationError
+from crud import get_categories
 
 app = FastAPI(title=settings.app_name)
 
@@ -49,8 +50,9 @@ def create_entry(data: EntryCreate, db: Session = Depends(get_db)):
 
 @app.post("/ai_entries", response_model=list[EntryRead], status_code=201)
 def ai_entries(data: Parse, db: Session = Depends(get_db)):
+    categories = get_categories(db)
     try:
-        model_response = parse_phrase(data.text)
+        model_response = parse_phrase(data.text, categories)
     except errors.APIError as e:
         print(e)
         raise HTTPException(status_code=502, detail="Model is not available right now, try again later")

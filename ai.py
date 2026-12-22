@@ -5,11 +5,17 @@ from config import settings
 client = genai.Client(api_key=settings.ai_api_key)
 
 SYSTEM_PROMPT = """Из фразы пользователя выдели все дела, которые он сделал. Дел может быть несколько.
-category: короткое английское название дела, строчными буквами. Переводи слова пользователя и ничего не добавляй от себя.
+category: короткое английское название дела, одно-два слова, строчными буквами. Переводи слова пользователя и ничего не добавляй от себя.
+Подробности (кому, с кем, где, зачем) в название не пиши.
+Занятие называй формой на -ing: running, cooking. Упражнения на повторения называй во множественном числе: pushups.
+Если человек учился сам, пиши learning и предмет. Если учил кого-то другого, пиши teaching и предмет. Один предмет без этих слов не пиши.
 Примеры:
 "учил питон" -> learning python
+"занимался математикой" -> learning math
+"учил друга питону" -> teaching python
 "отжался 20 раз" -> pushups
 value: число повторений или длительность, как сказал человек. Единицы не пересчитывай: полтора часа это 1.5 и hours.
+Если названы подходы и повторения, умножь их: "4 подхода по 10 подтягиваний" -> 40 reps.
 unit: только одно из: reps, minutes, hours.
 Записывай дело, только если человек назвал число и единицу из этого списка.
 Если числа нет или единица другая (километры, кружки, страницы), это дело пропусти.
@@ -19,13 +25,26 @@ unit: только одно из: reps, minutes, hours.
 "отжался 20 раз и ходил в зал" -> только pushups
 Если подходящих дел нет, верни пустой список."""
 
+def build_prompt(categories: list[str] | None = None) -> str:
+    if not categories:
+        return SYSTEM_PROMPT
+    return (
+        SYSTEM_PROMPT
+        + "\n\nУже существующие категории: " + ", ".join(categories) + "\n"
+        + "Если дело то же самое, что одна из них, пусть и сказано другими словами, используй её название точно. "
+        + "Если дело другое (например, учил кого-то Python, а не учился сам), "
+        + "придумай новую по правилам выше. "
+        + "Дела, которых нет в этом списке, тоже записывай, не пропускай их."
+    )
 
-def parse_phrase(phrase: str) -> list[EntryCreate]:
+
+def parse_phrase(phrase: str, categories: list[str] | None = None) -> list[EntryCreate]:
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=phrase,
         config={
-            "system_instruction": SYSTEM_PROMPT,
+            "system_instruction": build_prompt(categories),
+            "temperature": 0,
             "response_mime_type": "application/json",
             "response_schema": AiCreateEntryBulk,
         },
