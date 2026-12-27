@@ -1,16 +1,18 @@
-from fastapi import FastAPI, Depends, HTTPException
+from datetime import date
+from zoneinfo import ZoneInfoNotFoundError
+
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from config import settings
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 from models import EntryDB
 from schemas import EntryRead, EntryCreate, Parse
 from database import get_db
-from services import to_minutes
+from services import day_bounds, to_minutes
 from ai import parse_phrase
 from google.genai import errors
 from pydantic import ValidationError
-from crud import get_categories
+import crud
 
 app = FastAPI(title=settings.app_name)
 
@@ -31,11 +33,19 @@ def health():
 #_____________________________________
 
 @app.get("/entries", response_model=list[EntryRead])
-def get_entries(db: Session = Depends(get_db),category: str | None = None):
-    stmt = select(EntryDB).order_by(EntryDB.created_at.desc())
-    if category is not None:
-        stmt = stmt.where(EntryDB.category == category)
-    return db.scalars(stmt).all()
+def get_entries(
+    db: Session = Depends(get_db),
+    category: str | None = None,
+    day: date | None = Query(None, alias="date"),
+    tz: str = "UTC",
+):
+    if day is None:
+        return crud.get_entries(db, category)
+    try:
+        start, end = day_bounds(day, tz)
+    except (ZoneInfoNotFoundError, ValueError, OverflowError, OSError):
+        raise HTTPException(status_code=422, detail="Unknown time zone or date out of range")
+    return crud.get_entries(db, category, start, end)
 
 
 
@@ -50,7 +60,7 @@ def create_entry(data: EntryCreate, db: Session = Depends(get_db)):
 
 @app.post("/ai_entries", response_model=list[EntryRead], status_code=201)
 def ai_entries(data: Parse, db: Session = Depends(get_db)):
-    categories = get_categories(db)
+    categories = crud.get_categories(db)
     try:
         model_response = parse_phrase(data.text, categories)
     except errors.APIError as e:
