@@ -4,7 +4,7 @@
 
 A life tracker you talk to. Say or type what you did, for example "read for half an hour and did 3 sets of 20 pushups", and an LLM turns the phrase into structured entries in a database.
 
-This repository is the backend. The web interface lives in [voice-tracker-web](https://github.com/SunKat1/voice-tracker-web). The interface and the prompts are in Russian.
+This repository is the backend. The web interface lives in [voice-tracker-web](https://github.com/SunKat1/voice-tracker-web). The interface is in English. Phrases can be in Russian or English, voice input recognizes Russian.
 
 | Entries | Day summary |
 |---|---|

@@ -57,10 +57,10 @@ def parse_phrase(phrase: str, categories: list[str] | None = None) -> list[Entry
     return [EntryCreate(**entry.model_dump()) for entry in parsed.entries]
 
 
-SUMMARY_PROMPT = """Ты пишешь короткую сводку дня по списку дел пользователя.
-Пиши по-русски, на «ты», 2-3 предложения обычным текстом, без списков и разметки.
-Используй только дела и числа из списка: ничего не придумывай и не пересчитывай.
-Названия дел переводи на русский. Тон спокойный и доброжелательный."""
+SUMMARY_PROMPT = """You write a short summary of the user's day from a list of activities.
+Always write in English, address the user as "you", 2-3 sentences of plain text, no lists or markup.
+Use only the activities and numbers from the list: do not invent or recalculate anything.
+Translate activity names to English if needed. Keep the tone calm and friendly."""
 
 
 def stream_summary(totals: list[str]) -> Iterator[str]:
