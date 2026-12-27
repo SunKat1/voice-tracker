@@ -1,33 +1,46 @@
 from datetime import date, datetime, timedelta, timezone
 
-from services import day_bounds, to_minutes
+from services import day_bounds, to_stored_unit
 import pytest
 
 def test_hours_are_converted_to_minutes():
-    value, unit = to_minutes(1.5, "hours")
+    value, unit = to_stored_unit(1.5, "hours")
     assert value == 90
     assert unit == "minutes"
 
 
 def test_less_than_zero_hours_are_converted_to_minutes():
-    value, unit = to_minutes(0.01, "hours")
+    value, unit = to_stored_unit(0.01, "hours")
     assert value == pytest.approx(0.6)
     assert unit == "minutes"
 
 
 def test_minutes_stays_as_is():
-    value, unit = to_minutes(30, "minutes")
+    value, unit = to_stored_unit(30, "minutes")
     assert value == 30
     assert unit == "minutes"
 
 
 def test_reps_stays_as_is():
-    value, unit = to_minutes(30, "reps")
+    value, unit = to_stored_unit(30, "reps")
     assert value == 30
     assert unit == "reps"
 
-def test_unknown_unit_stays_as_is():
-    value, unit = to_minutes(30, "km")
+@pytest.mark.parametrize(
+    "value, unit, expected",
+    [
+        (500, "meters", (0.5, "km")),
+        (700, "ml", (0.7, "liters")),
+        (30, "pages", (30, "pages")),
+        (10000, "steps", (10000, "steps")),
+    ],
+)
+def test_distance_volume_pages_and_steps(value, unit, expected):
+    assert to_stored_unit(value, unit) == expected
+
+
+def test_km_stays_as_is():
+    value, unit = to_stored_unit(30, "km")
     assert value == 30
     assert unit == "km"
 

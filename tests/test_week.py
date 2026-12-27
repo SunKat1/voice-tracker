@@ -20,15 +20,17 @@ def test_empty_week_has_seven_zero_days_in_order():
     stats = week_stats([], LAST_DAY, "UTC")
     assert [day["date"].day for day in stats["days"]] == [21, 22, 23, 24, 25, 26, 27]
     assert all(day["minutes"] == 0 for day in stats["days"])
-    assert stats["minutes"] == stats["reps"] == []
+    assert stats["minutes"] == stats["other"] == []
 
 
-def test_minutes_and_reps_are_not_mixed():
+def test_minutes_and_other_units_are_not_mixed():
     entries = [
         entry("reading", 30, "minutes", 27),
         entry("running", 50, "minutes", 27),
         entry("reading", 45, "minutes", 26),
         entry("pushups", 60, "reps", 27),
+        entry("running", 10, "km", 27),
+        entry("running", 5.5, "km", 25),
     ]
     stats = week_stats(entries, LAST_DAY, "UTC")
     assert [day["minutes"] for day in stats["days"]] == [0, 0, 0, 0, 0, 45, 80]
@@ -36,7 +38,10 @@ def test_minutes_and_reps_are_not_mixed():
         {"category": "reading", "value": 75},
         {"category": "running", "value": 50},
     ]
-    assert stats["reps"] == [{"category": "pushups", "value": 60}]
+    assert stats["other"] == [
+        {"category": "running", "value": 15.5, "unit": "km"},
+        {"category": "pushups", "value": 60, "unit": "reps"},
+    ]
 
 
 def test_entry_after_local_midnight_goes_to_next_day():

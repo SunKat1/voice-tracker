@@ -4,10 +4,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
 
+Unit = Literal["reps", "minutes", "hours", "km", "meters", "pages", "liters", "ml", "steps"]
+
+
 class EntryCreate(BaseModel):
     category: str
     value: float = Field(gt=0)
-    unit: Literal["reps", "minutes", "hours"]
+    unit: Unit
 
 
 class EntryRead(EntryCreate):
@@ -22,7 +25,7 @@ class EntryReadBulk(BaseModel):
 class AiCreateEntry(BaseModel):
     category: str
     value: float
-    unit: Literal["reps", "minutes", "hours"]
+    unit: Unit
 
 class AiCreateEntryBulk(BaseModel):
     entries: list[AiCreateEntry]
@@ -41,7 +44,11 @@ class CategoryTotal(BaseModel):
     value: float
 
 
+class UnitTotal(CategoryTotal):
+    unit: str
+
+
 class WeekStats(BaseModel):
     days: list[DayMinutes]
     minutes: list[CategoryTotal]
-    reps: list[CategoryTotal]
+    other: list[UnitTotal]

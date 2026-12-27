@@ -4,7 +4,7 @@
 
 A life tracker you talk to. Say or type what you did, for example "read for half an hour and did 3 sets of 20 pushups", and an LLM turns the phrase into structured entries in a database.
 
-This repository is the backend. The web interface lives in [voice-tracker-web](https://github.com/SunKat1/voice-tracker-web). The interface is in English. Phrases can be in Russian or English, voice input recognizes Russian.
+This repository is the backend. The web interface lives in [voice-tracker-web](https://github.com/SunKat1/voice-tracker-web). The interface is in English. Phrases and voice input work in English and Russian.
 
 | Entries | Day summary |
 |---|---|
@@ -15,10 +15,11 @@ This repository is the backend. The web interface lives in [voice-tracker-web](h
 ## Features
 
 - **Phrase parsing.** One phrase can contain several activities. Plans, refusals and unsupported units are skipped.
+- **Different units.** Time, repetitions, distance, pages, volume and steps. "Ran 10 km in an hour" is saved as both 10 km and 60 minutes.
 - **Consistent categories.** The model sees existing categories, so "studied Python" and "spent an hour on Python" end up in the same one.
 - **Day page.** Days follow the user's time zone, including daylight saving time changes.
 - **Streaming day summary.** The text appears word by word and can be stopped. Totals are calculated in code, the model only writes the text.
-- **Weekly recap.** Minutes per day and per category for the last seven days. Repetitions are counted separately.
+- **Weekly recap.** Minutes per day and per category for the last seven days. Kilometers, pages, liters, steps and repetitions are listed separately.
 - **Clear errors.** Model failures become 502 or 503 responses, and the interface offers a retry.
 
 ## How it works
@@ -103,14 +104,14 @@ Tests need neither a database nor a real API key, but the settings from `.env` m
 python -m evals.run_eval
 ```
 
-The eval sends 30 phrases to the real model, compares activities, numbers, units and category names, and takes about two minutes on the free tier.
+The eval sends 42 phrases in Russian and English to the real model and compares activities, numbers, units and category names. It takes about three minutes on the free tier.
 
-| Prompt | Numbers and units | Including category |
+| Run | Numbers and units | Including category |
 |---|---|---|
-| Before fixes | 28/30 | 23/30 |
-| After fixes | 30/30 | 30/30 |
+| First prompt, 30 phrases | 28/30 | 23/30 |
+| Current prompt, 42 phrases | 42/42 | 42/42 |
 
-In the second run three requests failed with 503 and passed when repeated. The prompt was improved on these same phrases, so real-world accuracy may be lower.
+The prompt was improved on these same phrases and model answers can vary between runs, so real-world accuracy may be lower.
 
 ## Limitations
 

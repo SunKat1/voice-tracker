@@ -1,5 +1,6 @@
 from evals.cases import CASES
 from ai import parse_phrase
+from services import to_stored_unit
 import time
 
 SECONDS_PER_REQUEST = 4.1  # лимит бесплатного тарифа: 15 запросов в минуту
@@ -7,6 +8,12 @@ SECONDS_PER_REQUEST = 4.1  # лимит бесплатного тарифа: 15 
 RED = "\033[91m"
 GREEN = "\033[92m"
 RESET = "\033[0m"
+
+
+def to_stored(entry):
+    # Сравниваем то, что попадёт в базу: 0.5 часа и 30 минут это одно и то же
+    value, unit = to_stored_unit(entry["value"], entry["unit"])
+    return {**entry, "value": value, "unit": unit}
 
 
 def get_numbers(entries):
@@ -36,8 +43,8 @@ for case in CASES:
         print(f"{RED}Ошибка на фразе «{case['phrase']}»: {e}{RESET}")
         continue
 
-    expected = case["expected"]
-    actual = [item.model_dump() for item in result]
+    expected = [to_stored(entry) for entry in case["expected"]]
+    actual = [to_stored(item.model_dump()) for item in result]
 
     numbers_ok = get_numbers(expected) == get_numbers(actual)
     full_ok = get_full(expected) == get_full(actual)

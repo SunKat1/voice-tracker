@@ -2,10 +2,19 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 
-def to_minutes(value, unit):
-    if unit == "hours":
-        return value * 60, "minutes"
-    return value, unit
+# Единица из фразы -> на что умножить и в какой единице хранить
+CONVERSIONS = {
+    "hours": (60, "minutes"),
+    "meters": (0.001, "km"),
+    "ml": (0.001, "liters"),
+}
+
+
+def to_stored_unit(value: float, unit: str) -> tuple[float, str]:
+    if unit not in CONVERSIONS:
+        return value, unit
+    factor, stored_unit = CONVERSIONS[unit]
+    return round(value * factor, 6), stored_unit
 
 
 def day_bounds(day: date, tz: str) -> tuple[datetime, datetime]:
@@ -25,24 +34,26 @@ def sum_entries(entries) -> list[str]:
 
 
 def week_stats(entries, last_day: date, tz: str) -> dict:
-    """Минуты по дням и категориям и повторения за 7 дней, включая last_day."""
+    """Минуты по дням и категориям и остальные единицы за 7 дней, включая last_day."""
     zone = ZoneInfo(tz)
     days = {last_day - timedelta(days=ago): 0 for ago in range(6, -1, -1)}
     minutes = {}
-    reps = {}
+    other = {}
     for entry in entries:
         if entry.unit == "minutes":
             days[entry.created_at.astimezone(zone).date()] += entry.value
             minutes[entry.category] = minutes.get(entry.category, 0) + entry.value
         else:
-            reps[entry.category] = reps.get(entry.category, 0) + entry.value
+            key = (entry.unit, entry.category)
+            other[key] = other.get(key, 0) + entry.value
     return {
         "days": [{"date": day, "minutes": round(value, 2)} for day, value in days.items()],
-        "minutes": rank_categories(minutes),
-        "reps": rank_categories(reps),
+        "minutes": [
+            {"category": category, "value": round(value, 2)}
+            for category, value in sorted(minutes.items(), key=lambda item: -item[1])
+        ],
+        "other": [
+            {"category": category, "value": round(value, 2), "unit": unit}
+            for (unit, category), value in sorted(other.items())
+        ],
     }
-
-
-def rank_categories(totals: dict[str, float]) -> list[dict]:
-    ranked = sorted(totals.items(), key=lambda item: -item[1])
-    return [{"category": category, "value": round(value, 2)} for category, value in ranked]

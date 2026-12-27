@@ -12,7 +12,7 @@ class EntryDB(Base):
     __tablename__ = "entries"
     __table_args__ = (
         CheckConstraint("value > 0", name="entries_value_check"),
-        CheckConstraint("unit IN ('minutes', 'reps')", name="entries_unit_check"),
+        CheckConstraint("unit IN ('minutes', 'reps', 'km', 'pages', 'liters', 'steps')", name="entries_unit_check"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

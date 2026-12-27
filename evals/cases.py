@@ -29,7 +29,7 @@ CASES = [
     },
     {
         "phrase": "пробежал пять километров",
-        "expected": [],
+        "expected": [{"category": "running", "value": 5, "unit": "km"}],
     },
     {
         "phrase": "двадцать пять приседаний",
@@ -59,7 +59,7 @@ CASES = [
     },
     {
         "phrase": "пробежал 10 км за час",
-        "expected": [{"category": "running", "value": 1, "unit": "hours"}]
+        "expected": [{"category": "running", "value": 10, "unit": "km"}, {"category": "running", "value": 1, "unit": "hours"}]
     },
 
     # три дела в одной фразе
@@ -92,18 +92,18 @@ CASES = [
         "expected": []
     },
 
-    # нет точного числа или чужая единица
+    # нет точного числа, литры и страницы
     {
         "phrase": "сделал пару подходов",
         "expected": []
     },
     {
         "phrase": "выпил 2 литра воды",
-        "expected": []
+        "expected": [{"category": "drinking water", "value": 2, "unit": "liters"}]
     },
     {
         "phrase": "прочитал 30 страниц",
-        "expected": []
+        "expected": [{"category": "reading", "value": 30, "unit": "pages"}]
     },
 
     # то же дело другими словами: берём существующую категорию
@@ -149,5 +149,63 @@ CASES = [
             {"category": "running", "value": 20, "unit": "minutes"},
             {"category": "cooking", "value": 1, "unit": "hours"},
         ]
+    },
+
+    # те же правила на английском
+    {
+        "phrase": "studied python for an hour and a half",
+        "expected": [{"category": "learning python", "value": 1.5, "unit": "hours"}]
+    },
+    {
+        "phrase": "did 3 sets of 15 squats",
+        "expected": [{"category": "squats", "value": 45, "unit": "reps"}]
+    },
+    {
+        "phrase": "spent 40 minutes teaching my brother math",
+        "expected": [{"category": "teaching math", "value": 40, "unit": "minutes"}]
+    },
+    {
+        "phrase": "ran 5 km in 30 minutes",
+        "expected": [{"category": "running", "value": 5, "unit": "km"}, {"category": "running", "value": 30, "unit": "minutes"}]
+    },
+    {
+        "phrase": "an hour with a good book",
+        "categories": ["learning python", "reading"],
+        "expected": [{"category": "reading", "value": 1, "unit": "hours"}]
+    },
+    {
+        "phrase": "went to the gym",
+        "expected": []
+    },
+    {
+        "phrase": "wanted to read for an hour but fell asleep",
+        "expected": []
+    },
+
+    # расстояние, шаги и объём
+    {
+        "phrase": "прошёл 10 тысяч шагов",
+        "expected": [{"category": "walking", "value": 10000, "unit": "steps"}]
+    },
+    {
+        "phrase": "проплыл 500 метров",
+        "expected": [{"category": "swimming", "value": 500, "unit": "meters"}]
+    },
+    {
+        "phrase": "read 50 pages and drank 500 ml of water",
+        "expected": [
+            {"category": "reading", "value": 50, "unit": "pages"},
+            {"category": "drinking water", "value": 500, "unit": "ml"},
+        ]
+    },
+
+    # единицы, которых нет в списке
+    {
+        "phrase": "выпил три стакана воды",
+        "expected": []
+    },
+    {
+        "phrase": "поднял штангу 100 килограмм",
+        "expected": []
     },
 ]
