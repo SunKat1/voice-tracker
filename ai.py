@@ -1,8 +1,12 @@
+from collections.abc import Iterator
+
 from schemas import EntryCreate, AiCreateEntryBulk
 from google import genai
 from config import settings
 
 client = genai.Client(api_key=settings.ai_api_key)
+
+MODEL = "gemini-3.5-flash-lite"
 
 SYSTEM_PROMPT = """Из фразы пользователя выдели все дела, которые он сделал. Дел может быть несколько.
 category: короткое английское название дела, одно-два слова, строчными буквами. Переводи слова пользователя и ничего не добавляй от себя.
@@ -40,7 +44,7 @@ def build_prompt(categories: list[str] | None = None) -> str:
 
 def parse_phrase(phrase: str, categories: list[str] | None = None) -> list[EntryCreate]:
     response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+        model=MODEL,
         contents=phrase,
         config={
             "system_instruction": build_prompt(categories),
@@ -51,3 +55,20 @@ def parse_phrase(phrase: str, categories: list[str] | None = None) -> list[Entry
     )
     parsed = AiCreateEntryBulk.model_validate_json(response.text)
     return [EntryCreate(**entry.model_dump()) for entry in parsed.entries]
+
+
+SUMMARY_PROMPT = """Ты пишешь короткую сводку дня по списку дел пользователя.
+Пиши по-русски, на «ты», 2-3 предложения обычным текстом, без списков и разметки.
+Используй только дела и числа из списка: ничего не придумывай и не пересчитывай.
+Названия дел переводи на русский. Тон спокойный и доброжелательный."""
+
+
+def stream_summary(totals: list[str]) -> Iterator[str]:
+    chunks = client.models.generate_content_stream(
+        model=MODEL,
+        contents="\n".join(totals),
+        config={"system_instruction": SUMMARY_PROMPT},
+    )
+    for chunk in chunks:
+        if chunk.text:
+            yield chunk.text

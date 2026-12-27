@@ -14,3 +14,11 @@ def day_bounds(day: date, tz: str) -> tuple[datetime, datetime]:
     start = datetime.combine(day, time.min, tzinfo=zone)
     end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone)
     return start, end
+
+
+def sum_entries(entries) -> list[str]:
+    totals = {}
+    for entry in entries:
+        key = (entry.category, entry.unit)
+        totals[key] = totals.get(key, 0) + entry.value
+    return [f"{category}: {round(value, 2):g} {unit}" for (category, unit), value in totals.items()]

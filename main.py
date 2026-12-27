@@ -1,16 +1,19 @@
-from datetime import date
+from datetime import date, datetime
+from itertools import chain
 from zoneinfo import ZoneInfoNotFoundError
 
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from config import settings
 from sqlalchemy.orm import Session
 from models import EntryDB
 from schemas import EntryRead, EntryCreate, Parse
 from database import get_db
-from services import day_bounds, to_minutes
-from ai import parse_phrase
+from services import day_bounds, sum_entries, to_minutes
+from ai import parse_phrase, stream_summary
 from google.genai import errors
+from httpx2 import HTTPError
 from pydantic import ValidationError
 import crud
 
@@ -24,6 +27,18 @@ app.add_middleware(
 )
 
 
+def day_bounds_or_422(day: date, tz: str) -> tuple[datetime, datetime]:
+    try:
+        return day_bounds(day, tz)
+    except (ZoneInfoNotFoundError, ValueError, OverflowError, OSError):
+        raise HTTPException(status_code=422, detail="Unknown time zone or date out of range")
+
+
+def model_error(e: Exception) -> HTTPException:
+    print(e)
+    if isinstance(e, errors.APIError) and e.code in (429, 503):
+        return HTTPException(status_code=503, detail="Model is overloaded, try again later")
+    return HTTPException(status_code=502, detail="Model is not available right now, try again later")
 
 
 @app.get("/health")
@@ -41,10 +56,7 @@ def get_entries(
 ):
     if day is None:
         return crud.get_entries(db, category)
-    try:
-        start, end = day_bounds(day, tz)
-    except (ZoneInfoNotFoundError, ValueError, OverflowError, OSError):
-        raise HTTPException(status_code=422, detail="Unknown time zone or date out of range")
+    start, end = day_bounds_or_422(day, tz)
     return crud.get_entries(db, category, start, end)
 
 
@@ -63,9 +75,8 @@ def ai_entries(data: Parse, db: Session = Depends(get_db)):
     categories = crud.get_categories(db)
     try:
         model_response = parse_phrase(data.text, categories)
-    except errors.APIError as e:
-        print(e)
-        raise HTTPException(status_code=502, detail="Model is not available right now, try again later")
+    except (errors.APIError, HTTPError) as e:
+        raise model_error(e)
     except ValidationError as e:
         print(e)
         raise HTTPException(status_code=502, detail="Model returned unprocessable answer")
@@ -81,3 +92,25 @@ def ai_entries(data: Parse, db: Session = Depends(get_db)):
         db.refresh(new_entry)
 
     return entries_created
+
+
+@app.get("/summary")
+def get_summary(
+    day: date = Query(alias="date"),
+    tz: str = "UTC",
+    db: Session = Depends(get_db),
+):
+    start, end = day_bounds_or_422(day, tz)
+    entries = crud.get_entries(db, start=start, end=end)
+    if not entries:
+        raise HTTPException(status_code=404, detail="No entries for this day")
+
+    stream = stream_summary(sum_entries(entries))
+    # Первый кусок ждём до начала ответа: потом статус 200 уже не поменять на 502/503
+    try:
+        first = next(stream, None)
+    except (errors.APIError, HTTPError) as e:
+        raise model_error(e)
+    if first is None:
+        raise HTTPException(status_code=502, detail="Model returned empty answer")
+    return StreamingResponse(chain([first], stream), media_type="text/plain")
