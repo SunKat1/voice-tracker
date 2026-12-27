@@ -28,4 +28,4 @@ class AiCreateEntryBulk(BaseModel):
     entries: list[AiCreateEntry]
 
 class Parse(BaseModel):
-    text: str
+    text: str = Field(min_length=1, max_length=300)
