@@ -10,12 +10,15 @@ This repository is the backend. The web interface lives in [voice-tracker-web](h
 |---|---|
 | ![List of entries grouped by day](docs/home.png) | ![Day page with a summary written by the model](docs/day.png) |
 
+![Weekly recap with minutes per day and by category](docs/week.png)
+
 ## Features
 
 - **Phrase parsing.** One phrase can contain several activities. Plans, refusals and unsupported units are skipped.
 - **Consistent categories.** The model sees existing categories, so "studied Python" and "spent an hour on Python" end up in the same one.
 - **Day page.** Days follow the user's time zone, including daylight saving time changes.
 - **Streaming day summary.** The text appears word by word and can be stopped. Totals are calculated in code, the model only writes the text.
+- **Weekly recap.** Minutes per day and per category for the last seven days. Repetitions are counted separately.
 - **Clear errors.** Model failures become 502 or 503 responses, and the interface offers a retry.
 
 ## How it works
@@ -83,6 +86,7 @@ uvicorn main:app --reload
 | `POST` | `/entries` | Save one entry without the model |
 | `GET` | `/entries` | List entries, filter by `category` or by `date` and `tz` |
 | `GET` | `/summary` | Stream a summary of the day, takes `date` and `tz` |
+| `GET` | `/week` | Totals for the last seven days, takes `tz` |
 | `GET` | `/health` | Health check |
 
 ## Tests

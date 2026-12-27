@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
@@ -29,3 +29,19 @@ class AiCreateEntryBulk(BaseModel):
 
 class Parse(BaseModel):
     text: str = Field(min_length=1, max_length=300)
+
+
+class DayMinutes(BaseModel):
+    date: date
+    minutes: float
+
+
+class CategoryTotal(BaseModel):
+    category: str
+    value: float
+
+
+class WeekStats(BaseModel):
+    days: list[DayMinutes]
+    minutes: list[CategoryTotal]
+    reps: list[CategoryTotal]

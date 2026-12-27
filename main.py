@@ -1,6 +1,6 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from itertools import chain
-from zoneinfo import ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,9 +8,9 @@ from fastapi.responses import StreamingResponse
 from config import settings
 from sqlalchemy.orm import Session
 from models import EntryDB
-from schemas import EntryRead, EntryCreate, Parse
+from schemas import EntryRead, EntryCreate, Parse, WeekStats
 from database import get_db
-from services import day_bounds, sum_entries, to_minutes
+from services import day_bounds, sum_entries, to_minutes, week_stats
 from ai import parse_phrase, stream_summary
 from google.genai import errors
 from httpx2 import HTTPError
@@ -32,6 +32,13 @@ def day_bounds_or_422(day: date, tz: str) -> tuple[datetime, datetime]:
         return day_bounds(day, tz)
     except (ZoneInfoNotFoundError, ValueError, OverflowError, OSError):
         raise HTTPException(status_code=422, detail="Unknown time zone or date out of range")
+
+
+def today_or_422(tz: str) -> date:
+    try:
+        return datetime.now(ZoneInfo(tz)).date()
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        raise HTTPException(status_code=422, detail="Unknown time zone")
 
 
 def model_error(e: Exception) -> HTTPException:
@@ -114,3 +121,11 @@ def get_summary(
     if first is None:
         raise HTTPException(status_code=502, detail="Model returned empty answer")
     return StreamingResponse(chain([first], stream), media_type="text/plain")
+
+
+@app.get("/week", response_model=WeekStats)
+def get_week(tz: str = "UTC", db: Session = Depends(get_db)):
+    today = today_or_422(tz)
+    start, _ = day_bounds(today - timedelta(days=6), tz)
+    _, end = day_bounds(today, tz)
+    return week_stats(crud.get_entries(db, start=start, end=end), today, tz)
