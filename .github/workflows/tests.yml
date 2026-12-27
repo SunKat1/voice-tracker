@@ -1,0 +1,45 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_NAME: Voice Tracker
+      DATABASE_URL: postgresql+psycopg://user:password@localhost:5432/unused
+      AI_API_KEY: fake-key
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AI_API_KEY: fake-key
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start API and database
+        run: docker compose up --build --detach --wait
+      - name: Create an entry and read it back
+        run: |
+          curl --fail-with-body -sS http://localhost:8000/entries \
+            -H "Content-Type: application/json" \
+            -d '{"category": "reading", "value": 1.5, "unit": "hours"}'
+          curl --fail-with-body -sS "http://localhost:8000/entries?date=$(date -u +%F)&tz=UTC" \
+            | jq --exit-status 'length == 1 and .[0].value == 90 and .[0].unit == "minutes"'
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
